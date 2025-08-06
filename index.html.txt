@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Location-Based Attendance</title>
+  <script>
+    // Set classroom coordinates
+    const CLASS_LAT = 30.3226;
+    const CLASS_LNG = 76.3943;
+    const RADIUS = 100;
+    const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSebJJczvHOtwRA43K-_lkOb0-EyrDL0KWJsCa8XeVApKDyezQ/viewform?usp=header";
+
+    function toRadians(degrees) {
+      return degrees * Math.PI / 180;
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371e3; // metres
+      const φ1 = toRadians(lat1);
+      const φ2 = toRadians(lat2);
+      const Δφ = toRadians(lat2 - lat1);
+      const Δλ = toRadians(lon2 - lon1);
+
+      const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                Math.cos(φ1) * Math.cos(φ2) *
+                Math.sin(Δλ/2) * Math.sin(Δλ/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+      return R * c; // in meters
+    }
+
+    function checkLocation() {
+      if (!navigator.geolocation) {
+        document.getElementById("message").innerText = "Geolocation not supported by your browser.";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(function(position) {
+        const userLat = position.coords.latitude;
+        const userLng = position.coords.longitude;
+        const distance = calculateDistance(userLat, userLng, CLASS_LAT, CLASS_LNG);
+
+        if (distance <= RADIUS) {
+          window.location.href = FORM_URL; // Redirect silently
+        } else {
+          document.getElementById("message").innerText = 
+            `You are not in class. Detected distance: ${Math.round(distance)} meters.`;
+        }
+      }, function() {
+        document.getElementById("message").innerText = "Unable to retrieve your location.";
+      });
+    }
+
+    window.onload = checkLocation;
+  </script>
+</head>
+<body>
+  <h2>Checking Your Location...</h2>
+  <p id="message">Please wait.</p>
+</body>
+</html>
